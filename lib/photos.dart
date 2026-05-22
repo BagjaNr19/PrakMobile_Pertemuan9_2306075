@@ -1,19 +1,21 @@
 import 'package:flutter/material.dart';
-import 'models/photo_model.dart';
-import 'services/photo_service.dart';
+import 'package:provider/provider.dart';
+import 'provider/photo_provider.dart';
 
 class PhotoPage extends StatefulWidget {
+  const PhotoPage({super.key});
+
   @override
   State<PhotoPage> createState() => _PhotoPageState();
 }
 
 class _PhotoPageState extends State<PhotoPage> {
-  late Future<List<PhotoModel>> futurePhotos;
-
   @override
   void initState() {
     super.initState();
-    futurePhotos = PhotoService.getPhotos();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      context.read<PhotoProvider>().fetchPhotos();
+    });
   }
 
   @override
@@ -24,22 +26,26 @@ class _PhotoPageState extends State<PhotoPage> {
           "Daftar Foto",
           style: TextStyle(
             color: Colors.white,
-            fontWeight: .bold,
+            fontWeight: FontWeight.bold,
             fontSize: 20,
           ),
         ),
         backgroundColor: Colors.lightBlue,
         automaticallyImplyLeading: false,
       ),
-      body: FutureBuilder<List<PhotoModel>>(
-        future: futurePhotos,
-        builder: (context, snapshot) {
-          if (snapshot.hasData) {
-            final photos = snapshot.data!;
+      body: Consumer<PhotoProvider>(
+        builder: (context, photoProvider, child) {
+          if (photoProvider.isLoading) {
+            return Center(child: CircularProgressIndicator());
+          } else if (photoProvider.errorMessage.isNotEmpty) {
+            return Center(child: Text('Error: ${photoProvider.errorMessage}'));
+          } else if (photoProvider.photos.isEmpty) {
+            return Center(child: Text('Tidak ada foto.'));
+          } else {
             return ListView.builder(
-              itemCount: photos.length,
+              itemCount: photoProvider.photos.length,
               itemBuilder: (context, index) {
-                final photo = photos[index];
+                final photo = photoProvider.photos[index];
                 return Card(
                   margin: const EdgeInsets.all(10),
                   child: ListTile(
@@ -50,15 +56,11 @@ class _PhotoPageState extends State<PhotoPage> {
                 );
               },
             );
-          } else if (snapshot.hasError) {
-            return Center(child: Text('Error: ${snapshot.error}'));
-          } else {
-            return Center(child: CircularProgressIndicator());
           }
         },
       ),
       floatingActionButton: Row(
-        mainAxisAlignment: .spaceAround,
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
         children: [
           FloatingActionButton(
             onPressed: () {

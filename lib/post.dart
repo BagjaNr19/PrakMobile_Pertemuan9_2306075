@@ -3,6 +3,8 @@ import 'package:provider/provider.dart';
 import '../provider/post_provider.dart';
 
 class PostPage extends StatefulWidget {
+  const PostPage({super.key});
+
   @override
   State<PostPage> createState() => _PostPageState();
 }
@@ -33,7 +35,7 @@ void initState() {
         ),
         backgroundColor: Colors.lightBlue,
       ),
-body: Builder(
+        body: Builder(
         builder: (context) {
           if (provider.isLoading) {
             return const Center(child: CircularProgressIndicator());
